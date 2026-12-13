@@ -1,0 +1,15 @@
+{
+  "name": "@jp-business-data/jp-postal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Japanese postal codes (Japan Post utf_ken_all): lookup, prefecture/city/town hierarchy and search.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts"
+  },
+  "license": "MIT"
+}
