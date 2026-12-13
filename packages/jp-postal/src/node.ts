@@ -1,4 +1,6 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fromFile, toFile, type PostalFile } from "./file.ts";
 import { PostalIndex } from "./index.ts";
@@ -12,6 +14,7 @@ export function readPostalData(file: URL | string = DEFAULT_DATA_FILE): PostalDa
 }
 
 export function writePostalData(data: PostalData, file: URL | string = DEFAULT_DATA_FILE): void {
+  mkdirSync(dirname(typeof file === "string" ? file : fileURLToPath(file)), { recursive: true });
   writeFileSync(file, gzipSync(JSON.stringify(toFile(data)), { level: 9 }));
 }
 
