@@ -1,0 +1,26 @@
+{
+  "name": "@jp-business-data/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "API of jp-business-data on Cloudflare Workers (db.famgia.com).",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "export:postal-sql": "node scripts/export-postal-sql.ts",
+    "export:downloads": "node scripts/export-downloads.ts"
+  },
+  "dependencies": {
+    "@jp-business-data/countries": "*",
+    "@jp-business-data/currencies": "*",
+    "@jp-business-data/jp-postal": "*",
+    "@jp-business-data/languages": "*",
+    "@jp-business-data/prefectures": "*",
+    "@jp-business-data/standard-list": "*",
+    "hono": "4.7.5"
+  },
+  "devDependencies": {
+    "wrangler": "4.10.0"
+  },
+  "license": "MIT"
+}

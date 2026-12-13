@@ -1,0 +1,24 @@
+# Placeholders only: nothing here is a real id. Fill in when the owner says to deploy.
+name = "jp-business-data-api"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+
+# The API lives at https://db.famgia.com/api/<dataset>/v<n>/...
+# (Cache API only works on a custom domain, not on *.workers.dev.)
+routes = [{ pattern = "db.famgia.com", custom_domain = true }]
+
+[vars]
+# Version of the postal data loaded into D1 ("YYYY-MM", Japan Post update month). It goes into the cache key
+# and the ETag, so set it in the same deploy as the data import:
+#   wrangler deploy --var POSTAL_VERSION:2026-11
+POSTAL_VERSION = "0000-00"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jp-business-data"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "DOWNLOADS"
+bucket_name = "jp-business-data-downloads"
