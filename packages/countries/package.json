@@ -1,0 +1,10 @@
+{
+  "name": "@jp-business-data/countries",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ISO 3166-1 alpha-2 countries with names in ja, vi, en (Unicode CLDR).",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@jp-business-data/standard-list": "*" },
+  "license": "MIT"
+}

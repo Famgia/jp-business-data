@@ -1,0 +1,10 @@
+{
+  "name": "@jp-business-data/languages",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BCP 47 languages with names in ja, vi, en (Unicode CLDR).",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@jp-business-data/standard-list": "*" },
+  "license": "MIT"
+}

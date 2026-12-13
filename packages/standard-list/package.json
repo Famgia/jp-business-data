@@ -1,0 +1,9 @@
+{
+  "name": "@jp-business-data/standard-list",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared types and lookup helpers for the standard-list packages.",
+  "exports": { ".": "./src/index.ts" },
+  "license": "MIT"
+}

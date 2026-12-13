@@ -1,0 +1,20 @@
+{
+  "name": "jp-business-data",
+  "private": true,
+  "type": "module",
+  "description": "Standard business data for Japan: libraries and an API (db.famgia.com).",
+  "engines": { "node": ">=24" },
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build:cldr": "node scripts/build-cldr-lists.ts",
+    "build:postal": "npm run build -w @jp-business-data/jp-postal --",
+    "api:dev": "npm run dev -w @jp-business-data/api"
+  },
+  "devDependencies": {
+    "@types/node": "22.14.1",
+    "typescript": "5.8.3",
+    "vitest": "3.1.1"
+  }
+}

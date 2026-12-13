@@ -1,0 +1,10 @@
+{
+  "name": "@jp-business-data/prefectures",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Japan's 47 prefectures (JIS X 0401) with names in ja, vi, en (Unicode CLDR).",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@jp-business-data/standard-list": "*" },
+  "license": "MIT"
+}

@@ -1,0 +1,12 @@
+node_modules/
+# Raw files downloaded from Japan Post / CLDR: never committed (only the built data is).
+raw/
+*.zip
+utf_ken_all.csv
+# Generated D1 import files and R2 download files (see apps/api/scripts)
+apps/api/.generated/
+apps/api/.wrangler/
+.wrangler/
+.dev.vars
+*.log
+.DS_Store
