@@ -16,7 +16,10 @@ export class PostalIndex {
   private readonly townsByCity = new Map<string, PostalTown[]>();
   private haystacks: { kanji: string; kana: string }[] | undefined;
 
-  constructor(private readonly data: PostalData) {
+  private readonly data: PostalData;
+
+  constructor(data: PostalData) {
+    this.data = data;
     this.version = data.version;
     for (const p of data.prefectures) this.prefecturesByCode.set(p.code, p);
     for (const c of data.cities) {

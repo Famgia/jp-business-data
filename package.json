@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Standard business data for Japan: libraries and an API (db.famgia.com).",
-  "engines": { "node": ">=24" },
+  "engines": { "node": ">=22.18" },
   "workspaces": ["packages/*", "apps/*"],
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -13,8 +13,8 @@
     "api:dev": "npm run dev -w @jp-business-data/api"
   },
   "devDependencies": {
-    "@types/node": "22.14.1",
-    "typescript": "5.8.3",
-    "vitest": "3.1.1"
+    "@types/node": "22.19.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }

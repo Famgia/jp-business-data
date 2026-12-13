@@ -17,10 +17,10 @@
     "@jp-business-data/languages": "*",
     "@jp-business-data/prefectures": "*",
     "@jp-business-data/standard-list": "*",
-    "hono": "4.7.5"
+    "hono": "4.13.26"
   },
   "devDependencies": {
-    "wrangler": "4.10.0"
+    "wrangler": "4.173.1"
   },
   "license": "MIT"
 }

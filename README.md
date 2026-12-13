@@ -37,7 +37,7 @@ Gói là TypeScript nguồn (`exports` trỏ vào `src/index.ts`), chưa có bư
 
 ## Làm ra dữ liệu
 
-Cần Node 24 trở lên (chạy TypeScript trực tiếp).
+Cần Node 22.18 trở lên (chạy TypeScript trực tiếp).
 
 ```
 npm install
