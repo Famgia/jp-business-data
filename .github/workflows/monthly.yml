@@ -1,0 +1,46 @@
+# Monthly refresh of the postal data: download, build, test, open a PR with the new data file.
+#
+# Only `workflow_dispatch` (run by hand) for now. The monthly schedule is turned on when the owner says,
+# by adding under `on:`:
+#   schedule:
+#     - cron: "0 3 5 * *"   # example: the 5th of each month, 03:00 UTC
+name: monthly-postal-refresh
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Download and build the postal data
+        run: npm run build:postal
+      - name: Test
+        run: npm test
+      - name: Open a PR when the data changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- packages/jp-postal/data; then
+            echo "No change in the postal data."
+            exit 0
+          fi
+          version=$(node -e 'const {gunzipSync}=require("node:zlib");const f=require("node:fs").readFileSync("packages/jp-postal/data/postal.json.gz");console.log(JSON.parse(gunzipSync(f)).version)')
+          branch="data/postal-${version}"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add packages/jp-postal/data
+          git commit -m "data(jp-postal): ${version}"
+          git push origin "$branch"
+          gh pr create --title "data(jp-postal): ${version}" --body "Monthly refresh of utf_ken_all (Japan Post), version ${version}. Tests passed in this job. After merging: export the D1 SQL, import it, deploy with POSTAL_VERSION=${version} (see README)."
