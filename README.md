@@ -11,7 +11,7 @@
 | `packages/currencies` | 通貨、名称（ja / vi / en）、小数桁数（minor units） | ISO 4217 | Unicode CLDR 48.0、小数桁数は SIX Group の ISO 4217 一覧 | Unicode License v3 |
 | `packages/languages` | 言語、名称（ja / vi / en） | BCP 47 | Unicode CLDR 48.0 | Unicode License v3 |
 | `packages/prefectures` | 47 都道府県、名称（ja / vi / en） | JIS X 0401 | Unicode CLDR 48.0（subdivisions） | Unicode License v3 |
-| `packages/jp-postal` | 郵便番号：番号検索、都道府県 → 市区町村 → 町域 の階層、文字検索 | 日本郵便 | 日本郵便 `utf_ken_all.csv`（毎月更新） | 日本郵便は郵便番号データの著作権を主張しておらず、自由な配布を認めています（utf-readme.html：「郵便番号データに限っては日本郵便株式会社は著作権を主張しません。自由に配布していただいて結構です。」） |
+| `packages/jp-postal` | 郵便番号：番号検索、都道府県 → 市区町村 → 町域 の階層、文字検索。町域の種別・ビルの階・番地や丁目の範囲・離島を構造化。事業所の個別郵便番号を含む | 日本郵便 | 日本郵便 `utf_ken_all.csv` と `jigyosyo.zip`（事業所の個別郵便番号）、どちらも毎月更新 | 住所データ：日本郵便は著作権を主張しておらず、自由な配布を認めています（utf-readme.html：「郵便番号データに限っては日本郵便株式会社は著作権を主張しません。自由に配布していただいて結構です。」）。事業所データ：この文言は住所データの説明ページに載っており、事業所データのページには明示がありません。同じ郵便番号データとして同梱しています（明示の許諾が確認できたわけではありません） |
 | `packages/standard-list` | 上の 4 パッケージ共通の型と検索関数 | | | MIT（コードのみ） |
 
 ソースコードは **MIT**（`LICENSE`）。データは上表の出典のライセンスに従います。CLDR 由来のデータには Unicode License v3 の著作権表示と許諾表示が必要で、全文を `NOTICE` に収録しています。
@@ -39,7 +39,7 @@ Node 22.18 以上が必要です（TypeScript を直接実行します）。
 
 ```
 npm install
-npm run build:postal                       # utf_ken_all.zip をダウンロード -> packages/jp-postal/data/postal.json.gz
+npm run build:postal                       # utf_ken_all.zip と jigyosyo.zip をダウンロード -> packages/jp-postal/data/postal.json.gz と jigyosyo.json.gz
 npm run build:postal -- --input utf_ken_all.zip --version 2026-11
 npm run build:cldr -- <CLDR の common/subdivisions ディレクトリ>   # CLDR から 4 つの一覧を再生成
 ```
@@ -57,10 +57,11 @@ npm run build:cldr -- <CLDR の common/subdivisions ディレクトリ>   # CLDR
 | `/api/{countries,currencies,languages,prefectures}/v1` | データセットの説明（バージョン、規格、出典、ライセンス、件数） |
 | `.../v1/items`、`.../v1/items/:code` | 一覧全体、1 件（コードの大文字小文字は区別しません）。通貨は `minorUnits` 付き |
 | `/api/postal/v1` | 郵便番号データセットの説明 |
-| `/api/postal/v1/codes/:code` | 番号で検索（`1000001` または `100-0001`） |
+| `/api/postal/v1/codes/:code` | 番号で検索（`1000001` または `100-0001`）。住所と事業所の両方を `records` で返し、`source`（`address` / `office`）で区別 |
 | `/api/postal/v1/prefectures` | 47 都道府県 |
 | `/api/postal/v1/prefectures/:pref/cities` | 都道府県の市区町村（例 `13`） |
-| `/api/postal/v1/cities/:city/towns` | 市区町村の町域（例 `13101`） |
+| `/api/postal/v1/cities/:city/towns` | 市区町村の町域（例 `13101`）。種別 `kind`、条件 `conditions`、離島 `island` など |
+| `/api/postal/v1/cities/:city/buildings` | 市区町村のビル（階ごとに郵便番号があるもの）と、その階の一覧 |
 | `/api/postal/v1/search?q=&limit=` | 漢字・カタカナ・ひらがなで検索。空白区切りで複数語、数字だけの語は郵便番号の前方一致。`q` は 2 文字以上・8 語まで、`limit` は 1〜100（既定 20） |
 | `/api/<データセット>/v1/downloads`、`.../downloads/:file` | 全件ファイル（JSON、CSV、`json.gz`）の一覧とダウンロード（R2） |
 
@@ -122,13 +123,12 @@ D1 への取り込み：最初のファイルは `DELETE` で始まるので、�
 **第 1 段階：対応中**
 - 国・通貨（小数桁数付き）・言語、多言語の名称（ISO 3166-1、ISO 4217、BCP 47、Unicode CLDR）
 - 都道府県（JIS X 0401）
-- 郵便番号：番号検索、文字検索、都道府県 → 市区町村 → 町域 の階層選択（日本郵便、毎月）
+- 郵便番号：番号検索、文字検索、都道府県 → 市区町村 → 町域 の階層選択、町域の構造化（ビルの階・範囲・離島）、事業所の個別郵便番号（日本郵便、毎月）
 - Cloudflare Workers 上の API（`db.famgia.com`、D1・R2・キャッシュ）と毎月の更新ジョブ
 
 **第 2 段階：よく使う業務データ（候補、利用条件は未確認）**
 - 祝日（内閣府、CSV）
 - 市区町村コード（総務省、全国地方公共団体コード）
-- 事業所の個別郵便番号（日本郵便）
 - 和暦（元号 ↔ 西暦）
 - 市外局番（総務省、電話番号のハイフン位置）
 - 期間ごとの消費税率（国税庁）

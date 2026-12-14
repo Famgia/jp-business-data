@@ -50,3 +50,8 @@ packages/jp-postal/data is derived from the postal code data of Japan Post Co., 
 Japan Post does not claim copyright on the postal code data and permits free redistribution:
 「郵便番号データに限っては日本郵便株式会社は著作権を主張しません。自由に配布していただいて結構です。」
 Source: https://www.post.japanpost.jp/zipcode/dl/utf-readme.html
+
+packages/jp-postal/data/jigyosyo.json.gz is derived from Japan Post's 事業所の個別郵便番号 (jigyosyo.zip,
+https://www.post.japanpost.jp/zipcode/dl/jigyosyo/index-zip.html). The statement above is published on the
+address-data pages. The office-data page has no explicit statement; the file is included as postal code
+data of the same kind, and an explicit permission has not been confirmed.

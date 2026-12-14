@@ -3,6 +3,10 @@ node_modules/
 raw/
 *.zip
 utf_ken_all.csv
+utf_ken_all.zip
+JIGYOSYO.CSV
+jigyosyo.csv
+jigyosyo-utf8.csv
 # Generated D1 import files and R2 download files (see apps/api/scripts)
 apps/api/.generated/
 apps/api/.wrangler/
