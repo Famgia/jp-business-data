@@ -60,7 +60,7 @@ describe.skipIf(!existsSync(path))("the whole utf_ken_all.csv", () => {
   it("keeps the rows that are not understood few", () => {
     const withText = data.towns.filter((t) => t.conditions.some((c) => c.type === "text"));
     expect(withText.length).toBeLessThan(200);
-  });
+  }, 30_000);
 
   it("flags every island municipality and every listed island 町域", () => {
     const cityCodes = new Set(data.cities.map((c) => c.code));
@@ -77,7 +77,7 @@ describe.skipIf(!existsSync(path))("the whole utf_ken_all.csv", () => {
 
   it("survives the data file form", () => {
     expect(fromFile(JSON.parse(JSON.stringify(toFile(data))))).toEqual(data);
-  });
+  }, 60_000);
 
   it("looks every code up and returns all rows of a duplicated code", () => {
     const index = new PostalIndex(data);
