@@ -91,7 +91,7 @@ curl "https://db.famgia.com/api/postal/v1/search?q=おおてまち"</pre>
   <h2>キャッシュと利用制限</h2>
   <ul>
     <li>応答には <code>ETag</code>（データのバージョン入り）と <code>Cache-Control</code> が付きます。<code>If-None-Match</code> を送ると、変わっていなければ <code>304</code> を返します。</li>
-    <li>郵便番号の API（データベースを読むもの）は IP アドレスごとに 1 分あたり 60 回までです。超えると <code>429</code> と <code>Retry-After</code> を返します。キャッシュから返した応答は数えません。</li>
+    <li>郵便番号の API（<code>/api/postal/</code>、ダウンロードを除く）は IP アドレスごとに 10 秒あたり 10 回までです。超えると 10 秒間 <code>429</code> を返します。キャッシュから返した応答も数えます。</li>
     <li>国・通貨・言語・都道府県の一覧とダウンロードには制限がありません。大量に使う場合は全件ファイルをダウンロードしてください。</li>
   </ul>
 

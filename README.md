@@ -90,11 +90,9 @@ npm run build:cldr -- <CLDR の common/subdivisions ディレクトリ>   # CLDR
 
 ### レート制限
 
-- **D1 を読む郵便番号の経路だけ**を、クライアント IP（`CF-Connecting-IP`、無ければ `unknown`）ごとに **60 リクエスト／分**に制限します。対象は `/api/postal/v1/codes/...`、`/prefectures`、`/prefectures/:pref/cities`、`/cities/:city/towns`、`/search`。文字検索の長さ・語数・`limit` の制限は従来どおりです。
-- 超えると `429`（RFC 9457 の `application/problem+json`）と `Retry-After: 60` を返します。この応答はキャッシュしません。
-- **エッジキャッシュに当たったリクエストは数えません**（キャッシュを先に見て、D1 に届くものだけ数えます）。
-- **制限しないもの**：固定一覧（countries、currencies、languages、prefectures）、`/api/postal/v1`（説明）、そして **ダウンロード（`/api/<データセット>/v1/downloads`、`.../downloads/:file`）は無料で開放しており、制限しません**。
-- Workers の Rate Limiting バインディング（`wrangler.toml` の `[[ratelimits]]`、名前 `POSTAL_LIMIT`、`limit = 60`、`period = 60`）を使います。カウントは Cloudflare のロケーションごとで、おおよその値です。`namespace_id` はプレースホルダーです。wrangler 4.36 以上が必要です（このリポジトリは 4.173.1）。バインディングが無い環境（ローカル、テスト）では制限しません。
+- **郵便番号の API（`/api/postal/`、`/downloads` を除く）だけ**を、Cloudflare の WAF レート制限ルール（ゾーン famgia.com、名前 `jp-business-data postal api`）で、IP アドレスごとに **10 リクエスト／10 秒**に制限します。超えると 10 秒間 `429` を返します。Worker に届く前に止めるため、キャッシュから返す応答も数えます。
+- ダウンロード（R2）と国・通貨・言語・都道府県の一覧は制限しません。文字検索の長さ・語数・`limit` の制限は従来どおりです。
+- Worker 内の Rate Limiting バインディング（`POSTAL_LIMIT`、60 回／60 秒）も残していますが、カウントがロケーションごとのおおよその値で、実際には止まらなかったため、主な制限は WAF ルールです。
 
 ## Cloudflare へのデプロイ
 
