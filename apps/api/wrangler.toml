@@ -1,5 +1,5 @@
-# Placeholders only: nothing here is a real id. Fill in when the owner says to deploy.
 name = "jp-business-data-api"
+account_id = "a60152bbed035dbb993c3ba185f45332"
 main = "src/index.ts"
 compatibility_date = "2025-09-01"
 
@@ -16,7 +16,7 @@ POSTAL_VERSION = "0000-00"
 [[d1_databases]]
 binding = "DB"
 database_name = "jp-business-data"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "3ebfbd9b-3a3d-4f44-9c40-991e19ea9698"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
