@@ -7,7 +7,9 @@ import type {
   PostalKind,
   PostalOffice,
   PostalPrefecture,
+  PostalFlags,
   PostalTown,
+  PostalUpdate,
 } from "./types.ts";
 
 /**
@@ -41,6 +43,25 @@ export interface PostalFile {
   ][];
 }
 
+/** The four flags as bits: 1 splitAcrossZips, 2 lotRestartsPerKoaza, 4 hasChome, 8 multipleTowns. */
+export function flagsToBits(flags: PostalFlags): number {
+  return (flags.splitAcrossZips ? 1 : 0) | (flags.lotRestartsPerKoaza ? 2 : 0) | (flags.hasChome ? 4 : 0) | (flags.multipleTowns ? 8 : 0);
+}
+
+export function flagsFromBits(bits: number): PostalFlags {
+  return {
+    splitAcrossZips: (bits & 1) !== 0,
+    lotRestartsPerKoaza: (bits & 2) !== 0,
+    hasChome: (bits & 4) !== 0,
+    multipleTowns: (bits & 8) !== 0,
+  };
+}
+
+/** `update` as one number: status * 10 + reason; 0 = not updated. */
+export const updateToCode = (update: PostalUpdate | null): number => (update ? update.status * 10 + update.reason : 0);
+export const updateFromCode = (code: number): PostalUpdate | null =>
+  code === 0 ? null : { status: Math.floor(code / 10), reason: code % 10 };
+
 export function toFile(data: PostalData): PostalFile {
   return {
     format: 2,
@@ -62,11 +83,8 @@ export function toFile(data: PostalData): PostalFile {
       t.buildingKana,
       t.floor,
       t.conditions,
-      (t.flags.splitAcrossZips ? 1 : 0) |
-        (t.flags.lotRestartsPerKoaza ? 2 : 0) |
-        (t.flags.hasChome ? 4 : 0) |
-        (t.flags.multipleTowns ? 8 : 0),
-      t.update ? t.update.status * 10 + t.update.reason : 0,
+      flagsToBits(t.flags),
+      updateToCode(t.update),
       t.island ? 1 : 0,
     ]),
   };
@@ -93,13 +111,8 @@ export function fromFile(file: PostalFile): PostalData {
         buildingKana,
         floor,
         conditions,
-        flags: {
-          splitAcrossZips: (flags & 1) !== 0,
-          lotRestartsPerKoaza: (flags & 2) !== 0,
-          hasChome: (flags & 4) !== 0,
-          multipleTowns: (flags & 8) !== 0,
-        },
-        update: update === 0 ? null : { status: Math.floor(update / 10), reason: update % 10 },
+        flags: flagsFromBits(flags),
+        update: updateFromCode(update),
         island: island === 1,
       }),
     ),

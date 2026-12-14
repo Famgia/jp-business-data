@@ -1,8 +1,11 @@
 import type { MiddlewareHandler } from "hono";
 import type { Bindings } from "./env.ts";
 
-/** Only the postal routes that read D1 are limited. Fixed lists, the dataset description and downloads are not. */
-const LIMITED = /^\/api\/postal\/v\d+\/(prefectures|cities|codes|search)(\/|$)/;
+/**
+ * Every postal route except the dataset description (`/api/postal/v1`) and the downloads (R2) reads D1, so it is
+ * limited: a new route is limited unless it is listed here. Fixed lists are other datasets and never match.
+ */
+const LIMITED = /^\/api\/postal\/v\d+\/(?!downloads(\/|$))[^/]+/;
 
 export const RETRY_AFTER_SECONDS = 60;
 

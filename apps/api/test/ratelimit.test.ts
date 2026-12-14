@@ -56,12 +56,14 @@ const D1_PATHS = [
   "/api/postal/v1/prefectures",
   "/api/postal/v1/prefectures/13/cities",
   "/api/postal/v1/cities/13101/towns",
+  "/api/postal/v1/cities/13101/buildings",
   "/api/postal/v1/search?q=千代田",
 ];
 
 describe("isLimitedPath", () => {
   it("names the D1 routes only", () => {
     for (const path of D1_PATHS) expect(isLimitedPath(path.split("?")[0]!)).toBe(true);
+    expect(isLimitedPath("/api/postal/v1/anything-new")).toBe(true); // a new postal route is limited by default
     expect(isLimitedPath("/api/postal/v1")).toBe(false);
     expect(isLimitedPath("/api/postal/v1/downloads")).toBe(false);
     expect(isLimitedPath("/api/postal/v1/downloads/postal-2026-11.csv")).toBe(false);

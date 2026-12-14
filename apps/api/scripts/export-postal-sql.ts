@@ -8,12 +8,13 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readPostalData } from "@jp-business-data/jp-postal/node";
+import { readOfficeData, readPostalData } from "@jp-business-data/jp-postal/node";
 import { buildPostalSql, groupIntoFiles } from "../src/postal-sql.ts";
 
 const out = process.argv[2] ?? new URL("../.generated/postal", import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 const data = readPostalData();
-const files = groupIntoFiles(buildPostalSql(data));
+const offices = readOfficeData();
+const files = groupIntoFiles(buildPostalSql(data, offices));
 files.forEach((sql, i) => writeFileSync(join(out, `${String(i + 1).padStart(3, "0")}.sql`), sql));
-console.log(`postal ${data.version}: ${files.length} SQL files in ${out}`);
+console.log(`postal ${data.version}, ${offices.offices.length} offices: ${files.length} SQL files in ${out}`);

@@ -17,7 +17,18 @@ export { normalizeSearchText, normalizeZip, searchTerms } from "./normalize.ts";
 export { classifyTown, parseConditions, parseUtfKenAll, splitBrackets, splitTop } from "./parse.ts";
 export { parseJigyosyo } from "./offices.ts";
 export { isIsland, PARTIAL_ISLAND_TOWNS, WHOLE_ISLAND_MUNICIPALITIES } from "./islands.ts";
-export { fromFile, fromOfficeFile, toFile, toOfficeFile, type OfficeFile, type PostalFile } from "./file.ts";
+export {
+  flagsFromBits,
+  flagsToBits,
+  fromFile,
+  fromOfficeFile,
+  toFile,
+  toOfficeFile,
+  updateFromCode,
+  updateToCode,
+  type OfficeFile,
+  type PostalFile,
+} from "./file.ts";
 
 /** In-memory lookups over the postal data. Pure (no file access): `./node` loads the data files. */
 export class PostalIndex {
@@ -163,7 +174,9 @@ export function officeRecord(office: PostalOffice): PostalOfficeRecord {
 }
 
 /** Groups the floor rows of a list of towns (one city) into buildings, in the order they first appear. */
-export function groupBuildings(towns: readonly PostalTown[]): PostalBuilding[] {
+export function groupBuildings(
+  towns: readonly Pick<PostalTown, "zip" | "cityCode" | "kind" | "name" | "kana" | "building" | "buildingKana" | "floor">[],
+): PostalBuilding[] {
   const buildings = new Map<string, PostalBuilding>();
   for (const t of towns) {
     if ((t.kind !== "building" && t.kind !== "building_floor") || t.floor === null) continue;

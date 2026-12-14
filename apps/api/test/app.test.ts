@@ -1,17 +1,17 @@
-import { parseUtfKenAll } from "@jp-business-data/jp-postal";
+import { parseJigyosyo, parseUtfKenAll } from "@jp-business-data/jp-postal";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import type { Bindings } from "../src/env.ts";
 import { buildPostalSql } from "../src/postal-sql.ts";
 import { createFakeD1, createFakeR2 } from "./fake-d1.ts";
-import { CSV } from "./fixture.ts";
+import { CSV, OFFICE_CSV } from "./fixture.ts";
 
 const app = createApp({ cacheStore: () => undefined }); // no edge cache here; see cache.test.ts
 let env: Bindings;
 
 beforeAll(() => {
   const { db, exec } = createFakeD1();
-  for (const statement of buildPostalSql(parseUtfKenAll(CSV, "2026-11"))) exec(statement);
+  for (const statement of buildPostalSql(parseUtfKenAll(CSV, "2026-11"), parseJigyosyo(OFFICE_CSV, "2026-11"))) exec(statement);
   env = {
     DB: db,
     POSTAL_VERSION: "2026-11",
@@ -61,32 +61,121 @@ describe("postal", () => {
       expect(body.version).toBe("2026-11");
       expect(body.records).toEqual([
         {
+          source: "address",
           zip: "1000001",
           prefecture: { code: "13", name: "東京都", kana: "トウキョウト" },
           city: { code: "13101", name: "千代田区", kana: "チヨダク" },
+          kind: "town",
           town: "千代田",
           townKana: "チヨダ",
           note: "",
+          raw: { kanji: "千代田", kana: "チヨダ" },
+          building: "",
+          buildingKana: "",
+          floor: null,
+          conditions: [],
+          flags: { splitAcrossZips: false, lotRestartsPerKoaza: false, hasChome: false, multipleTowns: false },
+          update: null,
+          island: false,
         },
       ]);
     }
   });
   it("gives an empty town for the 'not listed' row", async () => {
-    expect((await json("/api/postal/v1/codes/1000000")).records[0].town).toBe("");
+    expect((await json("/api/postal/v1/codes/1000000")).records[0]).toMatchObject({ town: "", kind: "whole_city" });
+  });
+  it("returns a building floor, an island and the flags of the file", async () => {
+    expect((await json("/api/postal/v1/codes/9806101")).records[0]).toMatchObject({
+      kind: "building_floor",
+      town: "中央",
+      building: "アエル",
+      buildingKana: "アエル",
+      floor: 1,
+      note: "１階",
+    });
+    expect((await json("/api/postal/v1/codes/9806190")).records[0]).toMatchObject({ kind: "building", floor: "basement_unknown" });
+    expect((await json("/api/postal/v1/codes/1002101")).records[0]).toMatchObject({ town: "父島", island: true });
+    expect((await json("/api/postal/v1/codes/0600042")).records[0].flags).toEqual({
+      splitAcrossZips: true,
+      lotRestartsPerKoaza: false,
+      hasChome: true,
+      multipleTowns: false,
+    });
+  });
+  it("returns the parsed conditions", async () => {
+    expect((await json("/api/postal/v1/codes/0600042")).records[0]).toMatchObject({
+      kind: "range",
+      town: "大通西",
+      conditions: [{ type: "chome", from: 1, to: 19 }],
+    });
+  });
+  it("returns an office code (事業所の個別郵便番号) with source office", async () => {
+    const body = await json("/api/postal/v1/codes/060-8661");
+    expect(body.records).toEqual([
+      {
+        source: "office",
+        zip: "0608661",
+        prefecture: { code: "01", name: "北海道" },
+        city: { code: "01101", name: "札幌市中央区" },
+        town: "大通西",
+        street: "３丁目７番地（札幌中央郵便局私書箱第１２１号）",
+        box: "札幌中央郵便局私書箱第１２１号",
+        name: "株式会社　北洋銀行　本店",
+        nameKana: expect.stringContaining("ホクヨウギンコウ"),
+        type: "po_box",
+        handlingOffice: "札幌中央",
+        multiple: 0,
+        change: 0,
+      },
+    ]);
   });
   it("rejects a bad code and a missing one", async () => {
     expect((await get("/api/postal/v1/codes/12")).status).toBe(400);
     expect((await get("/api/postal/v1/codes/9999999")).status).toBe(404);
   });
   it("walks prefecture -> cities -> towns", async () => {
-    expect((await json("/api/postal/v1/prefectures")).prefectures.map((p: any) => p.code)).toEqual(["01", "13"]);
-    expect((await json("/api/postal/v1/prefectures/13/cities")).cities.map((c: any) => c.code)).toEqual(["13101", "13102"]);
+    expect((await json("/api/postal/v1/prefectures")).prefectures.map((p: any) => p.code)).toEqual(["01", "04", "13"]);
+    expect((await json("/api/postal/v1/prefectures/13/cities")).cities.map((c: any) => c.code)).toEqual(["13101", "13102", "13421"]);
     const towns = (await json("/api/postal/v1/cities/13101/towns")).towns;
     expect(towns.map((t: any) => t.zip)).toEqual(["1000001", "1000004", "1000000"]);
-    expect(towns[1]).toEqual({ zip: "1000004", town: "大手町", townKana: "オオテマチ", note: "次のビルを除く" });
+    expect(towns[1]).toMatchObject({
+      zip: "1000004",
+      kind: "other",
+      town: "大手町",
+      townKana: "オオテマチ",
+      note: "次のビルを除く",
+      conditions: [{ type: "except_buildings" }],
+      floor: null,
+      island: false,
+    });
     expect((await get("/api/postal/v1/prefectures/99/cities")).status).toBe(404);
     expect((await get("/api/postal/v1/prefectures/9/cities")).status).toBe(400);
     expect((await get("/api/postal/v1/cities/99999/towns")).status).toBe(404);
+  });
+  it("lists the buildings of a city with their floors", async () => {
+    expect((await json("/api/postal/v1/cities/04101/buildings")).buildings).toEqual([
+      {
+        town: "中央",
+        townKana: "チュウオウ",
+        building: "アエル",
+        buildingKana: "アエル",
+        floors: [
+          { floor: "basement_unknown", zip: "9806190" },
+          { floor: 1, zip: "9806101" },
+          { floor: 2, zip: "9806102" },
+        ],
+      },
+    ]);
+    expect((await json("/api/postal/v1/cities/13101/buildings")).buildings).toEqual([]);
+    expect((await get("/api/postal/v1/cities/99999/buildings")).status).toBe(404);
+    expect((await get("/api/postal/v1/cities/1/buildings")).status).toBe(400);
+  });
+  it("finds a building by name and an office by company name", async () => {
+    const zips = async (q: string) => (await json(`/api/postal/v1/search?q=${encodeURIComponent(q)}`)).records.map((r: any) => `${r.source}:${r.zip}`);
+    expect(await zips("あえる")).toEqual(["address:9806190", "address:9806101", "address:9806102"]);
+    expect(await zips("北洋銀行")).toEqual(["office:0608661"]);
+    expect(await zips("ほくようぎんこう")).toEqual(["office:0608661"]);
+    expect(await zips("札幌市中央区 大通西")).toEqual(["address:0600042", "address:0640820", "office:0608661"]);
   });
   it("searches in kanji, hiragana and by zip prefix", async () => {
     const zips = async (q: string) => (await json(`/api/postal/v1/search?q=${encodeURIComponent(q)}`)).records.map((r: any) => r.zip);
