@@ -22,7 +22,12 @@ export function d1RateLimit(): MiddlewareHandler<{ Bindings: Bindings }> {
     if (!limiter || !isLimitedPath(new URL(c.req.url).pathname)) return next();
     const key = c.req.header("CF-Connecting-IP") ?? "unknown";
     const { success } = await limiter.limit({ key });
-    if (success) return next();
+    if (success) {
+      await next();
+      // Tells clients (and us) that the limit is active; draft-ietf-httpapi-ratelimit-headers form.
+      c.header("RateLimit-Policy", `"ip";q=60;w=${RETRY_AFTER_SECONDS}`);
+      return;
+    }
     return new Response(
       JSON.stringify({
         type: "about:blank",
