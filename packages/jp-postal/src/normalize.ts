@@ -3,13 +3,23 @@ function hiraganaToKatakana(text: string): string {
   return text.replace(/[ぁ-ゖ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
 }
 
+const SMALL_KANA = "ァィゥェォッャュョヮ";
+const LARGE_KANA = "アイウエオツヤユヨワ";
+
+/** Small kana to large (ッ -> ツ): Japan Post's office file writes large kana where the address file writes small ones. */
+function foldSmallKana(text: string): string {
+  return text.replace(/[ァィゥェォッャュョヮ]/g, (ch) => LARGE_KANA[SMALL_KANA.indexOf(ch)]!);
+}
+
 /**
  * The form both the search text and the searched text are put in:
  * NFKC (full-width digits/letters and half-width kana become normal), lower case,
- * hiragana turned into katakana, runs of spaces collapsed.
+ * hiragana turned into katakana, small kana turned into large ones, an ASCII hyphen after a katakana
+ * read as the long vowel mark ー (the office file writes it so), runs of spaces collapsed.
  */
 export function normalizeSearchText(text: string): string {
-  return hiraganaToKatakana(text.normalize("NFKC").toLowerCase()).replace(/\s+/g, " ").trim();
+  const kana = foldSmallKana(hiraganaToKatakana(text.normalize("NFKC").toLowerCase()));
+  return kana.replace(/(?<=[ァ-ヶ])-/g, "ー").replace(/\s+/g, " ").trim();
 }
 
 /**
