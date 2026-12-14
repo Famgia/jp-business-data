@@ -27,6 +27,7 @@ export const HOME_HTML = `<!doctype html>
   table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 15px; }
   th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   th { font-weight: 600; background: var(--soft); }
+  th:last-child, td:last-child { white-space: nowrap; }
   .try { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
   .try input { flex: 1 1 220px; height: 44px; padding: 0 12px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
   .try button { height: 44px; padding: 0 20px; font-size: 16px; font-weight: 600; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
@@ -47,7 +48,7 @@ export const HOME_HTML = `<!doctype html>
     <input id="q" name="q" value="1000001" autocomplete="off">
     <button type="submit">検索する</button>
   </form>
-  <pre id="result" aria-live="polite"></pre>
+  <pre id="result" aria-live="polite" hidden></pre>
 
   <h2>データセット</h2>
   <table>
@@ -116,6 +117,7 @@ curl "https://db.famgia.com/api/postal/v1/search?q=おおてまち"</pre>
     const url = /^\\d{7}$/.test(digits)
       ? "/api/postal/v1/codes/" + digits
       : "/api/postal/v1/search?limit=10&q=" + encodeURIComponent(q);
+    out.hidden = false;
     out.textContent = "検索中…";
     try {
       const response = await fetch(url);
