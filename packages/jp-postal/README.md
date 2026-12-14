@@ -1,40 +1,39 @@
 # @jp-business-data/jp-postal
 
-郵便番号 (Japan Post `utf_ken_all.csv`): tra mã bưu điện, đi theo cây 都道府県 → 市区町村 → 町域, và tìm kiếm bằng kanji hoặc kana.
+郵便番号（日本郵便 `utf_ken_all.csv`）：番号検索、都道府県 → 市区町村 → 町域 の階層、漢字・かなでの文字検索。
 
 ```ts
-import { loadPostal } from "@jp-business-data/jp-postal/node"; // Node: đọc data/postal.json.gz
+import { loadPostal } from "@jp-business-data/jp-postal/node"; // Node：data/postal.json.gz を読み込む
 const postal = loadPostal();
 postal.lookup("100-0001");        // [{ zip, prefecture, city, town, townKana, note }]
 postal.prefectures();             // 47 都道府県
-postal.cities("13");              // 市区町村 của Tokyo
-postal.towns("13101");            // 町域 của 千代田区
-postal.search("さっぽろ おおどおり"); // kanji / kana / hiragana, NFKC
+postal.cities("13");              // 東京都の市区町村
+postal.towns("13101");            // 千代田区の町域
+postal.search("さっぽろ おおどおり"); // 漢字・カタカナ・ひらがな（NFKC）
 ```
 
-Phần thuần (không đọc file) nằm ở `@jp-business-data/jp-postal`: `PostalIndex`, `parseUtfKenAll`, `normalizeSearchText`.
-Chỉ `./node` dùng `node:fs`.
+ファイルを読まない部分は `@jp-business-data/jp-postal`（`PostalIndex`、`parseUtfKenAll`、`normalizeSearchText`）にあります。
+`node:fs` を使うのは `./node` だけです。
 
-## Tạo dữ liệu
+## データの生成
 
 ```
-npm run build:postal                        # tải utf_ken_all.zip rồi ghi data/postal.json.gz
+npm run build:postal                        # utf_ken_all.zip をダウンロードして data/postal.json.gz を書き出す
 npm run build:postal -- --input utf_ken_all.zip --version 2026-11
 ```
 
-Phiên bản = tháng cập nhật của Japan Post (`YYYY-MM`): lấy từ header `Last-Modified` của file tải về (tháng theo UTC),
-hoặc thời gian sửa file nếu dùng `--input`, hoặc truyền `--version`. File gốc không bao giờ được ghi vào repo.
+バージョンは日本郵便の更新月（`YYYY-MM`）です。ダウンロードしたファイルの `Last-Modified`（UTC の月）、`--input` の場合はファイルの更新日時、または `--version` で指定します。元ファイルはリポジトリに入れません。
 
-## Cách làm sạch dữ liệu (町域)
+## 町域の整形
 
-| Dữ liệu gốc | Kết quả |
+| 元データ | 結果 |
 | --- | --- |
-| 「以下に掲載がない場合」 | `town` rỗng (mã bưu điện của cả 市区町村) |
-| 「<市区町村>の次に番地がくる場合」 | `town` rỗng |
-| 「<市区町村>一円」 (cả đơn vị hành chính) | `town` rỗng |
-| 「大通西（１〜１９丁目）」 | `town` = 「大通西」, `note` = 「１〜１９丁目」; một mã có thể có nhiều dòng |
-| 「常盤（その他）」 | `town` = 「常盤」, `note` = 「その他」 |
-| 町域 có 「（」 mà chưa đóng 「）」, dòng sau cùng mã bưu điện | nối các dòng lại trước khi tách (file `utf_ken_all.csv` hiện tại không còn dòng kiểu này, file cũ có; giữ luật để an toàn) |
+| 「以下に掲載がない場合」 | `town` は空（市区町村全体の郵便番号） |
+| 「<市区町村>の次に番地がくる場合」 | `town` は空 |
+| 「<市区町村>一円」（行政区域全体） | `town` は空 |
+| 「大通西（１〜１９丁目）」 | `town` =「大通西」、`note` =「１〜１９丁目」。1 つの番号に複数行あり得ます |
+| 「常盤（その他）」 | `town` =「常盤」、`note` =「その他」 |
+| 「（」が閉じずに次の行へ続く町域（同じ郵便番号） | 分割前に行を連結（現在の `utf_ken_all.csv` にはこの形はありませんが、古いファイルにあったため残しています） |
 
-Phần còn lại giữ nguyên như Japan Post viết (số full-width...). Các cột cờ (10-15) không dùng.
-Tên 市区町村 giữ cả 郡 (vd. 石狩郡当別町). Tìm kiếm chuẩn hoá cả hai phía: NFKC, chữ thường, hiragana → katakana.
+それ以外は日本郵便の表記のまま（全角数字など）です。フラグ列（10〜15）は使いません。
+市区町村名は郡を含みます（例：石狩郡当別町）。検索は両側を正規化します（NFKC、小文字、ひらがな → カタカナ）。

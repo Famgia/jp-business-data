@@ -1,142 +1,139 @@
 # jp-business-data
 
-Thư viện mã nguồn mở chứa **dữ liệu chuẩn cho nghiệp vụ ở Nhật** (quốc gia, tiền tệ, ngôn ngữ, 都道府県, 郵便番号), kèm một **API trên Cloudflare Workers** tại `https://db.famgia.com`.
-Repo đang ở chế độ riêng tư. Mỗi bộ dữ liệu là một gói riêng, có phiên bản riêng; dữ liệu dùng được cục bộ, không cần mạng.
-KumiBase dùng các gói này, **không phụ thuộc vào API lúc chạy**.
+日本の業務で使う**標準データ**（国・通貨・言語・都道府県・郵便番号）をまとめたオープンソースのライブラリと、Cloudflare Workers 上の **API**（`https://db.famgia.com`）です。
+データセットごとに独立したパッケージとバージョンを持ち、ネットワークなしでローカルに使えます。
 
-## Các bộ dữ liệu
+## データセット
 
-| Gói | Nội dung | Chuẩn | Nguồn | Giấy phép dữ liệu |
+| パッケージ | 内容 | 規格 | 出典 | データのライセンス |
 | --- | --- | --- | --- | --- |
-| `packages/countries` | quốc gia, tên ja/vi/en | ISO 3166-1 alpha-2 | Unicode CLDR 48.0 | Unicode License v3 |
-| `packages/currencies` | tiền tệ, tên ja/vi/en, số chữ số thập phân (minor units) | ISO 4217 | Unicode CLDR 48.0; minor units theo danh sách ISO 4217 của SIX Group | Unicode License v3 |
-| `packages/languages` | ngôn ngữ, tên ja/vi/en | BCP 47 | Unicode CLDR 48.0 | Unicode License v3 |
-| `packages/prefectures` | 47 都道府県, tên ja/vi/en | JIS X 0401 | Unicode CLDR 48.0 (subdivisions) | Unicode License v3 |
-| `packages/jp-postal` | 郵便番号: tra mã, cây 都道府県 → 市区町村 → 町域, tìm kiếm | Japan Post | `utf_ken_all.csv` của 日本郵便, cập nhật hằng tháng | 日本郵便 không đòi bản quyền với dữ liệu mã bưu điện, cho phép phân phối tự do (utf-readme.html: 「郵便番号データに限っては日本郵便株式会社は著作権を主張しません。自由に配布していただいて結構です。」) |
-| `packages/standard-list` | kiểu và hàm tra cứu dùng chung của bốn gói đầu | | | MIT (chỉ là code) |
+| `packages/countries` | 国・地域、名称（ja / vi / en） | ISO 3166-1 alpha-2 | Unicode CLDR 48.0 | Unicode License v3 |
+| `packages/currencies` | 通貨、名称（ja / vi / en）、小数桁数（minor units） | ISO 4217 | Unicode CLDR 48.0、小数桁数は SIX Group の ISO 4217 一覧 | Unicode License v3 |
+| `packages/languages` | 言語、名称（ja / vi / en） | BCP 47 | Unicode CLDR 48.0 | Unicode License v3 |
+| `packages/prefectures` | 47 都道府県、名称（ja / vi / en） | JIS X 0401 | Unicode CLDR 48.0（subdivisions） | Unicode License v3 |
+| `packages/jp-postal` | 郵便番号：番号検索、都道府県 → 市区町村 → 町域 の階層、文字検索 | 日本郵便 | 日本郵便 `utf_ken_all.csv`（毎月更新） | 日本郵便は郵便番号データの著作権を主張しておらず、自由な配布を認めています（utf-readme.html：「郵便番号データに限っては日本郵便株式会社は著作権を主張しません。自由に配布していただいて結構です。」） |
+| `packages/standard-list` | 上の 4 パッケージ共通の型と検索関数 | | | MIT（コードのみ） |
 
-Mã nguồn: **MIT** (file `LICENSE`). Dữ liệu giữ giấy phép của nguồn như bảng trên.
-Dữ liệu CLDR theo Unicode License v3: phải giữ thông báo bản quyền và giấy phép khi phân phối (https://www.unicode.org/license.txt). Tài liệu này và `LICENSE` là chỗ ghi thông báo đó; trước khi công khai repo cần thêm nguyên văn thông báo Unicode vào file `NOTICE`.
+ソースコードは **MIT**（`LICENSE`）。データは上表の出典のライセンスに従います。CLDR 由来のデータには Unicode License v3 の著作権表示と許諾表示が必要で、全文を `NOTICE` に収録しています。
 
-**Quy tắc:** điều khoản/giấy phép của mỗi bộ dữ liệu phải được tra và ghi lại **trước khi** thêm bộ đó vào.
+**方針：** 新しいデータセットは、出典の利用条件を確認して記録してから追加します。
 
-## Cách dùng gói
+## パッケージの使い方
 
 ```ts
 import { countries } from "@jp-business-data/countries";
 countries.get("JP");            // { code: "JP", label: { ja: "日本", vi: "Nhật Bản", en: "Japan" } }
-countries.name("JP", "vi");     // "Nhật Bản"   (locale là mã BCP 47; không biết thì dùng tiếng Anh)
+countries.name("JP", "ja");     // "日本"（locale は BCP 47。未対応の言語は英語）
 countries.list();
 
 import { currencies, minorUnits } from "@jp-business-data/currencies";
 minorUnits("JPY");              // 0
 ```
 
-Gói là TypeScript nguồn (`exports` trỏ vào `src/index.ts`), chưa có bước build; phát hành lên npm nằm trong lộ trình.
-`jp-postal` xem `packages/jp-postal/README.md`.
+パッケージは TypeScript ソースのまま（`exports` は `src/index.ts`）で、ビルド工程はまだありません。npm への公開はロードマップにあります。
+`jp-postal` は `packages/jp-postal/README.md` を参照してください。
 
-## Làm ra dữ liệu
+## データの生成
 
-Cần Node 22.18 trở lên (chạy TypeScript trực tiếp).
+Node 22.18 以上が必要です（TypeScript を直接実行します）。
 
 ```
 npm install
-npm run build:postal                       # tải utf_ken_all.zip -> packages/jp-postal/data/postal.json.gz
+npm run build:postal                       # utf_ken_all.zip をダウンロード -> packages/jp-postal/data/postal.json.gz
 npm run build:postal -- --input utf_ken_all.zip --version 2026-11
-npm run build:cldr -- <thư mục CLDR common/subdivisions>   # tạo lại 4 gói danh sách từ CLDR
+npm run build:cldr -- <CLDR の common/subdivisions ディレクトリ>   # CLDR から 4 つの一覧を再生成
 ```
 
-`build:cldr` lấy tên quốc gia, tiền tệ, ngôn ngữ từ ICU của Node đang chạy (`process.versions.cldr`) và tên 都道府県 từ file `ja.xml`, `en.xml`, `vi.xml` của đúng bản CLDR đó.
-File gốc tải về không được đưa vào repo (`.gitignore`); chỉ file đã làm sạch được commit.
-Phiên bản dữ liệu postal = tháng cập nhật của Japan Post (`YYYY-MM`); phiên bản danh sách CLDR = `cldr-48.0`.
+`build:cldr` は国・通貨・言語の名称を実行中の Node の ICU（`process.versions.cldr`）から、都道府県の名称を同じ版の CLDR の `ja.xml`・`en.xml`・`vi.xml` から取得します。
+ダウンロードした元ファイルはリポジトリに入れません（`.gitignore`）。整形済みのファイルだけをコミットします。
+郵便番号データのバージョンは日本郵便の更新月（`YYYY-MM`）、CLDR 一覧のバージョンは `cldr-48.0` です。
 
 ## API
 
-Địa chỉ `https://db.famgia.com/api/<bộ>/v<n>/...`; mỗi bộ có số phiên bản đường dẫn riêng (hiện đều `v1`). Lỗi theo RFC 9457 (`application/problem+json`).
+`https://db.famgia.com/api/<データセット>/v<n>/...`。データセットごとにパスのバージョンを持ちます（現在はすべて `v1`）。エラーは RFC 9457（`application/problem+json`）です。
 
-| Đường dẫn | Nội dung |
+| パス | 内容 |
 | --- | --- |
-| `/api/{countries,currencies,languages,prefectures}/v1` | mô tả bộ (phiên bản, chuẩn, nguồn, giấy phép, số mục) |
-| `.../v1/items` , `.../v1/items/:code` | toàn bộ danh sách; một mục (mã không phân biệt hoa thường). Tiền tệ có thêm `minorUnits` |
-| `/api/postal/v1` | mô tả bộ postal |
-| `/api/postal/v1/codes/:code` | tra mã (`1000001` hoặc `100-0001`) |
+| `/api/{countries,currencies,languages,prefectures}/v1` | データセットの説明（バージョン、規格、出典、ライセンス、件数） |
+| `.../v1/items`、`.../v1/items/:code` | 一覧全体、1 件（コードの大文字小文字は区別しません）。通貨は `minorUnits` 付き |
+| `/api/postal/v1` | 郵便番号データセットの説明 |
+| `/api/postal/v1/codes/:code` | 番号で検索（`1000001` または `100-0001`） |
 | `/api/postal/v1/prefectures` | 47 都道府県 |
-| `/api/postal/v1/prefectures/:pref/cities` | 市区町村 của một 都道府県 (`13`) |
-| `/api/postal/v1/cities/:city/towns` | 町域 của một 市区町村 (`13101`) |
-| `/api/postal/v1/search?q=&limit=` | tìm bằng kanji/kana/hiragana, nhiều từ cách nhau bằng dấu cách; từ toàn số là đầu mã bưu điện; `q` ≥ 2 ký tự, tối đa 8 từ, `limit` 1-100 (mặc định 20) |
-| `/api/<bộ>/v1/downloads` , `.../downloads/:file` | danh sách và tải file đầy đủ (JSON, CSV, `json.gz`) từ R2 |
+| `/api/postal/v1/prefectures/:pref/cities` | 都道府県の市区町村（例 `13`） |
+| `/api/postal/v1/cities/:city/towns` | 市区町村の町域（例 `13101`） |
+| `/api/postal/v1/search?q=&limit=` | 漢字・カタカナ・ひらがなで検索。空白区切りで複数語、数字だけの語は郵便番号の前方一致。`q` は 2 文字以上・8 語まで、`limit` は 1〜100（既定 20） |
+| `/api/<データセット>/v1/downloads`、`.../downloads/:file` | 全件ファイル（JSON、CSV、`json.gz`）の一覧とダウンロード（R2） |
 
-### Nơi lưu dữ liệu
+### 保存場所
 
-- Danh sách nhỏ cố định (countries, currencies, languages, prefectures): **gói thẳng vào code của Worker**, không đọc D1/R2.
-- Postal (tra mã, tìm kiếm, cây địa chỉ): **D1** có chỉ mục (`migrations/0001_postal.sql`). Tìm kiếm dùng `LIKE '%từ%'` trên cột đã chuẩn hoá, tức là quét bảng (khoảng 12 vạn dòng mỗi lần chưa có trong cache); vì vậy kết quả tìm kiếm được cache và có giới hạn độ dài. Nếu số lần gọi lớn thì đổi sang FTS5 (trong lộ trình).
-- File tải đầy đủ hằng tháng: **R2** (bucket riêng tư, phát qua Worker).
+- 小さな固定一覧（countries、currencies、languages、prefectures）：**Worker のコードに同梱**。D1・R2 は読みません。
+- 郵便番号（番号検索、文字検索、階層）：インデックス付きの **D1**（`migrations/0001_postal.sql`）。文字検索は正規化済みの列への `LIKE '%語%'` で全件走査になるため、結果をキャッシュし、長さを制限しています。利用が増えたら FTS5 に切り替えます（ロードマップ）。
+- 毎月の全件ファイル：**R2**（非公開バケット、Worker 経由で配信）。
 
-### Cache
+### キャッシュ
 
-- Mọi GET 200 của các bộ được giữ ở edge của Cloudflare bằng Cache API (`caches.default`); **cần tên miền riêng** (không hoạt động trên `*.workers.dev`).
-- **Phiên bản dữ liệu nằm trong khoá cache và trong `ETag`** (`"<phiên bản>-<băm nội dung>"`); phiên bản mới không bao giờ gặp mục cache cũ. Có `X-Data-Version`. `If-None-Match` trả `304`.
-- `Cache-Control` theo RFC 9111 (`max-age` cho trình duyệt, `s-maxage` cho edge):
+- 各データセットの GET 200 は Cache API（`caches.default`）で Cloudflare のエッジに保持します。**独自ドメインが必要**です（`*.workers.dev` では効きません）。
+- **データのバージョンをキャッシュキーと `ETag`（`"<バージョン>-<内容のハッシュ>"`）に含めます。** 新しいバージョンが古いキャッシュに当たることはありません。`X-Data-Version` ヘッダー付き、`If-None-Match` には `304` を返します。
+- `Cache-Control` は RFC 9111 に従います（ブラウザは `max-age`、エッジは `s-maxage`）。
 
-| Loại | max-age | s-maxage |
+| 種類 | max-age | s-maxage |
 | --- | --- | --- |
-| danh sách cố định | 1 ngày | 7 ngày |
-| postal (mã, cây địa chỉ) | 1 giờ | 1 ngày |
-| tìm kiếm | 1 phút | 1 giờ |
-| danh sách file tải | 5 phút | 5 phút |
-| file tải (stream, không qua cache middleware) | 1 ngày | |
+| 固定一覧 | 1 日 | 7 日 |
+| 郵便番号（番号、階層） | 1 時間 | 1 日 |
+| 文字検索 | 1 分 | 1 時間 |
+| ダウンロード一覧 | 5 分 | 5 分 |
+| ダウンロードファイル（ストリーム配信） | 1 日 | |
 
-- Lỗi (4xx, 5xx) không được cache.
+- エラー（4xx、5xx）はキャッシュしません。
 
-## Đưa lên Cloudflare (chưa làm; chỉ khi chủ dự án bảo)
+## Cloudflare へのデプロイ
 
-`apps/api/wrangler.toml` chỉ chứa chỗ giữ chỗ (`REPLACE_WITH_D1_DATABASE_ID`). Thứ tự khi đến lúc:
+`apps/api/wrangler.toml` の ID はプレースホルダー（`REPLACE_WITH_D1_DATABASE_ID`）です。手順：
 
 ```
 cd apps/api
-wrangler d1 create jp-business-data              # điền database_id vào wrangler.toml
+wrangler d1 create jp-business-data              # database_id を wrangler.toml に記入
 wrangler r2 bucket create jp-business-data-downloads
 wrangler d1 migrations apply jp-business-data --remote
-npm run export:postal-sql                        # -> .generated/postal/*.sql (câu lệnh < 90 KB, 100 dòng mỗi INSERT)
+npm run export:postal-sql                        # -> .generated/postal/*.sql（1 文 90 KB 未満、INSERT 1 回 100 行）
 for f in .generated/postal/*.sql; do wrangler d1 execute jp-business-data --remote --file "$f"; done
-npm run export:downloads                         # -> .generated/downloads/<bộ>/...
-wrangler r2 object put jp-business-data-downloads/postal/postal-2026-11.csv --file .generated/downloads/postal/postal-2026-11.csv --remote   # lặp cho từng file
+npm run export:downloads                         # -> .generated/downloads/<データセット>/...
+wrangler r2 object put jp-business-data-downloads/postal/postal-2026-11.csv --file .generated/downloads/postal/postal-2026-11.csv --remote   # ファイルごとに繰り返し
 wrangler deploy --var POSTAL_VERSION:2026-11
 ```
 
-Nhập D1: file đầu bắt đầu bằng `DELETE`, nên chạy lại từ file đầu là an toàn; trong lúc nhập, dữ liệu postal tạm thời không đầy đủ (chưa dùng giao dịch).
+D1 への取り込み：最初のファイルは `DELETE` で始まるので、最初からやり直しても安全です。取り込み中は郵便番号データが一時的に不完全になります（トランザクションは未使用）。
 
-## Cập nhật hằng tháng
+## 毎月の更新
 
-`.github/workflows/monthly.yml`: tải, build, test, mở PR chứa file dữ liệu mới. Hiện **chỉ chạy tay** (`workflow_dispatch`); lịch tự động bật khi chủ dự án bảo.
+`.github/workflows/monthly.yml`：ダウンロード、ビルド、テストを行い、新しいデータの PR を作ります。現在は**手動実行のみ**（`workflow_dispatch`）で、定期実行はまだ有効にしていません。
 
-## Lộ trình
+## ロードマップ
 
-**Phần 1 — đang làm (chủ dự án chốt 2026-12-14)**
-- Quốc gia, tiền tệ (kèm số chữ số thập phân), ngôn ngữ, tên đa ngôn ngữ (ISO 3166-1, ISO 4217, BCP 47, Unicode CLDR).
-- 都道府県 (JIS X 0401).
-- 郵便番号: tra mã, tìm chữ, chọn theo tầng 都道府県 → 市区町村 → 町域 (Japan Post, hằng tháng).
-- API trên Cloudflare Workers ở `db.famgia.com` (D1, R2, cache) và job cập nhật hằng tháng.
+**第 1 段階：対応中**
+- 国・通貨（小数桁数付き）・言語、多言語の名称（ISO 3166-1、ISO 4217、BCP 47、Unicode CLDR）
+- 都道府県（JIS X 0401）
+- 郵便番号：番号検索、文字検索、都道府県 → 市区町村 → 町域 の階層選択（日本郵便、毎月）
+- Cloudflare Workers 上の API（`db.famgia.com`、D1・R2・キャッシュ）と毎月の更新ジョブ
 
-**Phần 2 — dữ liệu nghiệp vụ hay dùng (gợi ý, chưa tra điều khoản)**
-- 祝日 (内閣府, CSV).
-- 市区町村コード (総務省, 全国地方公共団体コード).
-- 事業所の個別郵便番号 (Japan Post).
-- 和暦 (元号 ↔ dương lịch).
-- 市外局番 (総務省, để đặt dấu gạch số điện thoại).
-- 消費税率 theo thời kỳ (国税庁).
+**第 2 段階：よく使う業務データ（候補、利用条件は未確認）**
+- 祝日（内閣府、CSV）
+- 市区町村コード（総務省、全国地方公共団体コード）
+- 事業所の個別郵便番号（日本郵便）
+- 和暦（元号 ↔ 西暦）
+- 市外局番（総務省、電話番号のハイフン位置）
+- 期間ごとの消費税率（国税庁）
 
-**Phần 3 — dữ liệu lớn hoặc điều khoản cần tra kỹ**
-- 法人番号 (国税庁, tải nguyên bộ và Web-API).
-- 適格請求書発行事業者 / インボイス (国税庁, trang công bố).
-- 全銀コード: chưa có nguồn chính thức cho phép phát lại; nếu không được thì chỉ làm công cụ để người dùng tự tải.
-- 日本標準産業分類 (総務省).
-- Chuẩn hoá địa chỉ: アドレス・ベース・レジストリ của デジタル庁 (dữ liệu rất lớn).
+**第 3 段階：大きなデータ、または利用条件の確認が必要なもの**
+- 法人番号（国税庁、全件ダウンロードと Web-API）
+- 適格請求書発行事業者（インボイス、国税庁の公表サイト）
+- 全銀コード：再配布できる公式の出典が見つかっていません。不可の場合は、利用者が自分で取得するためのツールのみ提供します。
+- 日本標準産業分類（総務省）
+- 住所の正規化：デジタル庁のアドレス・ベース・レジストリ（データ量が非常に大きい）
 
-**Việc chung**
-- Công khai repo khi chủ dự án duyệt (kèm file `NOTICE` của Unicode).
-- Phát hành các gói lên npm (cần bước build ra JS).
-- Trang tài liệu API và số liệu sử dụng.
-- Giới hạn số lần gọi.
-- Bật lịch tự cập nhật hằng tháng.
-- Tìm kiếm bằng FTS5 nếu quét bảng tốn kém.
+**共通**
+- npm へのパッケージ公開（JS へのビルド工程が必要）
+- API ドキュメントと利用状況のページ
+- 呼び出し回数の制限
+- 毎月の定期更新の有効化
+- 全件走査が重い場合の FTS5 検索

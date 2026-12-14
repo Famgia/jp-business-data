@@ -90,7 +90,7 @@ function write(pkg: string, key: string, standard: string, all: { code: string; 
     for (const lang of LANGS) if (!item.label[lang]) throw new Error(`${key} ${item.code}: no ${lang} name`);
     return { code: item.code, label: item.label as Label };
   });
-  // Within one list the names of a language must differ (kept from the KumiBase generator, where the
+  // Within one list the names of a language must differ (kept from the original generator, where the
   // list became select options): a later item with a name an earlier one already has is left out
   // (CLDR names "tw" the same as "ak").
   const seen: Record<Lang, Set<string>> = { ja: new Set(), vi: new Set(), en: new Set() };
