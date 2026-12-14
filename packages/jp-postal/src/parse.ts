@@ -126,6 +126,7 @@ function parseSimple(item: string): PostalCondition {
   if (m) return { type: "lot", from: lot(m[1]!), open: true };
   m = RE_LOT.exec(item);
   if (m) return { type: "lot", from: lot(m[1]!), ...(m[2] ? { to: lot(m[2]) } : {}) };
+  if (item === "その他") return { type: "rest" };
   if (!RE_ANY_DIGIT.test(item)) return { type: "name", value: item };
   return { type: "text", value: item };
 }
@@ -193,7 +194,7 @@ function attachKana(conditions: PostalCondition[], kanaContent: string | undefin
 function kindOf(conditions: PostalCondition[]): PostalKind {
   if (conditions.some((c) => c.type === "whole")) return "other";
   if (conditions.some((c) => c.type === "chome" || c.type === "lot" || c.type === "jiwari")) return "range";
-  if (conditions.every((c) => c.type === "name")) return "area";
+  if (conditions.every((c) => c.type === "name" || c.type === "rest")) return "area";
   return "other";
 }
 
