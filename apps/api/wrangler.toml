@@ -22,3 +22,14 @@ migrations_dir = "migrations"
 [[r2_buckets]]
 binding = "DOWNLOADS"
 bucket_name = "jp-business-data-downloads"
+
+# Per-IP limit of the postal routes that read D1 (not the fixed lists, not downloads). The namespace_id is a placeholder
+# (any positive integer unique in the account); counts are per Cloudflare location and approximate.
+# Needs wrangler >= 4.36. `period` can only be 10 or 60.
+[[ratelimits]]
+name = "POSTAL_LIMIT"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 60
+period = 60

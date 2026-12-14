@@ -24,9 +24,16 @@ export interface R2Like {
   get(key: string): Promise<R2ObjectBodyLike | null>;
 }
 
+/** The Workers Rate Limiting binding. Optional: absent in local runs and tests that do not fake it. */
+export interface RateLimitLike {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface Bindings {
   DB: D1Like;
   DOWNLOADS: R2Like;
   /** Postal data version in D1, "YYYY-MM". */
   POSTAL_VERSION: string;
+  /** Per-IP limit of the D1 routes (60 requests per 60 seconds per Cloudflare location). */
+  POSTAL_LIMIT?: RateLimitLike;
 }

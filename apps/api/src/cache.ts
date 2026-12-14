@@ -54,7 +54,7 @@ function notModified(from: Response): Response {
   return new Response(null, { status: 304, headers });
 }
 
-const defaultStore = (): CacheStore | undefined => (globalThis as { caches?: { default?: CacheStore } }).caches?.default;
+export const defaultStore = (): CacheStore | undefined => (globalThis as { caches?: { default?: CacheStore } }).caches?.default;
 
 /**
  * GET responses of the datasets: sets Cache-Control, ETag and X-Data-Version, answers If-None-Match with 304,

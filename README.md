@@ -82,9 +82,18 @@ npm run build:cldr -- <CLDR の common/subdivisions ディレクトリ>   # CLDR
 | 郵便番号（番号、階層） | 1 時間 | 1 日 |
 | 文字検索 | 1 分 | 1 時間 |
 | ダウンロード一覧 | 5 分 | 5 分 |
-| ダウンロードファイル（ストリーム配信） | 1 日 | |
+| ダウンロードファイル | 1 日 | 1 日 |
 
-- エラー（4xx、5xx）はキャッシュしません。
+- エラー（4xx、5xx、429）はキャッシュしません。
+- 全件ダウンロードファイルも Cache API に保持します。キーにデータのバージョンを含むので、同じファイルの 2 回目以降は R2 を読みません（`X-Cache: HIT`、`If-None-Match` には `304`）。
+
+### レート制限
+
+- **D1 を読む郵便番号の経路だけ**を、クライアント IP（`CF-Connecting-IP`、無ければ `unknown`）ごとに **60 リクエスト／分**に制限します。対象は `/api/postal/v1/codes/...`、`/prefectures`、`/prefectures/:pref/cities`、`/cities/:city/towns`、`/search`。文字検索の長さ・語数・`limit` の制限は従来どおりです。
+- 超えると `429`（RFC 9457 の `application/problem+json`）と `Retry-After: 60` を返します。この応答はキャッシュしません。
+- **エッジキャッシュに当たったリクエストは数えません**（キャッシュを先に見て、D1 に届くものだけ数えます）。
+- **制限しないもの**：固定一覧（countries、currencies、languages、prefectures）、`/api/postal/v1`（説明）、そして **ダウンロード（`/api/<データセット>/v1/downloads`、`.../downloads/:file`）は無料で開放しており、制限しません**。
+- Workers の Rate Limiting バインディング（`wrangler.toml` の `[[ratelimits]]`、名前 `POSTAL_LIMIT`、`limit = 60`、`period = 60`）を使います。カウントは Cloudflare のロケーションごとで、おおよその値です。`namespace_id` はプレースホルダーです。wrangler 4.36 以上が必要です（このリポジトリは 4.173.1）。バインディングが無い環境（ローカル、テスト）では制限しません。
 
 ## Cloudflare へのデプロイ
 
